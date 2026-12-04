@@ -1,0 +1,49 @@
+# Base de datos para desarrollo local.
+#
+#   Levantar:  podman compose up -d
+#   Ver:       podman compose ps
+#   Logs:      podman compose logs -f postgres
+#   Apagar:    podman compose down        (los datos se conservan)
+#   Borrar todo, incluidos los datos:  podman compose down -v
+#
+# Los valores ${...} salen del archivo .env (ver .env.example).
+
+services:
+
+  postgres:
+    image: docker.io/library/postgres:17
+    container_name: hola-quarkus-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-hola_quarkus}
+      POSTGRES_USER: ${DB_USER:-quarkus}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-quarkus}
+    ports:
+      - "${DB_PORT:-5432}:5432"            # tu PC:contenedor
+    volumes:
+      - postgres-data:/var/lib/postgresql/data   # los datos sobreviven a "down"
+    healthcheck:                           # "sano" cuando ya acepta conexiones
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-quarkus} -d ${DB_NAME:-hola_quarkus}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  pgadmin:
+    image: docker.io/dpage/pgadmin4:latest
+    container_name: hola-quarkus-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+      PGADMIN_CONFIG_SERVER_MODE: "False"           # modo de un solo usuario (local)
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro   # servidor ya registrado
+    depends_on:
+      postgres:
+        condition: service_healthy         # espera a que PostgreSQL esté listo
+
+volumes:
+  postgres-data:
+  pgadmin-data:
