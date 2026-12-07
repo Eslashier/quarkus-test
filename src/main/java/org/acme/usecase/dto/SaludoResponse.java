@@ -1,4 +1,4 @@
-package org.acme.controller.dto;
+package org.acme.usecase.dto;
 
 import java.time.LocalDateTime;
 

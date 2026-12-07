@@ -223,6 +223,14 @@ public class GreetingResource {
 - Quarkus **inyecta** el valor en el campo `mensaje`. En NestJS harías `configService.get('SALUDO_MENSAJE')`.
 - Si la propiedad no existe en ningún lado, **la app no arranca** y te dice cuál falta. Para que sea opcional: `@ConfigProperty(name = "saludo.mensaje", defaultValue = "Hola")`.
 
+### Variables obligatorias y con reglas (lo más parecido a Joi)
+
+Quarkus **no tiene un Joi**: un esquema central con todas las variables. Lo más cercano es `@ConfigMapping` con anotaciones de validación. El ejemplo real de este proyecto, con `POKEAPI_URL` y `POKEAPI_TIMEOUT_MS`, está en el [doc 08, sección 8.3](08-api-externa.md#83-variables-obligatorias-y-validadas-el-joi-de-quarkus). Resumen:
+
+- **Obligatoria** = sin `:defecto` en `application.properties` (`${POKEAPI_URL}`).
+- **Con reglas** = `@URL`, `@Min`, `@Max` sobre un `@ConfigMapping`.
+- **Ojo:** solo se valida al arrancar si **alguien la lee al arrancar**. Hay cosas que leen su configuración recién al primer uso, como el REST Client.
+
 ---
 
 ## 11. Resumen
@@ -232,4 +240,5 @@ public class GreetingResource {
 - Variables de entorno y `-D` = sobrescriben todo, sin tocar archivos.
 - Nombre de variable = propiedad en MAYÚSCULAS con `_` en vez de `.`.
 - `${VARIABLE:defecto}` = usar una variable con un valor de respaldo.
+- `${VARIABLE}` (sin `:defecto`) = obligatoria; con `@ConfigMapping` + `@URL`/`@Min`/`@Max` se validan reglas (doc 08).
 - `%dev.` / `%test.` / `%prod.` = valor distinto para cada modo.

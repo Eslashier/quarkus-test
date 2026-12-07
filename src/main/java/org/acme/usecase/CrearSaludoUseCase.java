@@ -1,5 +1,6 @@
 package org.acme.usecase;
 
+import org.acme.usecase.dto.SaludoResponse;
 import org.acme.entity.Saludo;
 import org.acme.repository.SaludoRepository;
 
@@ -23,12 +24,12 @@ public class CrearSaludoUseCase {
      * Todo lo que escribe en la base de datos necesita una transacción.
      */
     @Transactional
-    public Saludo ejecutar(String mensaje, String usuario) {
+    public SaludoResponse ejecutar(String mensaje, String usuario) {
         Saludo saludo = new Saludo(); // entidad = dato -> new está bien
         saludo.mensaje = mensaje;
         saludo.usuario = usuario;
         saludoRepository.persist(saludo);
         Log.infof("CrearSaludoUseCase: saludo guardado con id %d por %s", saludo.id, usuario);
-        return saludo;
+        return SaludoResponse.desde(saludo); // devuelve ya mapeado
     }
 }

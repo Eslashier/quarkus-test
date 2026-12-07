@@ -9,6 +9,7 @@ Léelos en orden:
 5. [Estructura del código, el `main` y Jakarta](05-estructura-del-codigo.md): por qué no hay `main`, `GreetingResource` línea por línea, qué es Jakarta EE.
 6. [Configuración](06-configuracion.md): `application.properties`, `.env`, variables de entorno, perfiles, puerto y prefijo de la API.
 7. [Hilos: bloqueante, event loop e hilos virtuales](07-hilos-bloqueo-y-virtuales.md): por qué no hay `await`, worker vs event loop, el pool de conexiones, `@RunOnVirtualThread` con el experimento del log.
+8. [Consumir una API externa y manejar errores](08-api-externa.md): REST Client (PokeAPI), variables obligatorias y validadas (el "Joi" de Quarkus), timeouts, query params como DTO, excepciones propias y exception mapper, pruebas con Mockito.
 
 📋 [Pendientes](TODO.md): lo que falta hacer y documentar.
 
@@ -32,3 +33,5 @@ Léelos en orden:
 
 - Arranca en **http://localhost:7777** (puerto definido en `.env`).
 - Los endpoints llevan el prefijo **`/api`**: el de ejemplo está en http://localhost:7777/api/hello
+- Endpoints: `/api/saludos` (BD, hilos worker), `/api/saludos-virtuales` (BD, hilos virtuales), `/api/pokemon` (API externa).
+- Variables **obligatorias** en el `.env` (ver `.env.example`): las de la BD, más `POKEAPI_URL` y `POKEAPI_TIMEOUT_MS`. Si falta alguna, la app no arranca.

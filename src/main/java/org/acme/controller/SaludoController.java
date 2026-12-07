@@ -3,7 +3,7 @@ package org.acme.controller;
 import java.util.List;
 
 import org.acme.controller.dto.CrearSaludoRequest;
-import org.acme.controller.dto.SaludoResponse;
+import org.acme.usecase.dto.SaludoResponse;
 import org.acme.usecase.CrearSaludoUseCase;
 import org.acme.usecase.ListarSaludosUseCase;
 import org.jboss.resteasy.reactive.ResponseStatus;
@@ -42,14 +42,12 @@ public class SaludoController {
     // Si algo falla, este método NO se ejecuta y Quarkus responde 400 con los errores.
     public SaludoResponse crear(@Valid CrearSaludoRequest request) {
         Log.infof("crear corre en: %s", Thread.currentThread());
-        return SaludoResponse.desde(crearSaludoUseCase.ejecutar(request.mensaje(), request.usuario()));
+        return crearSaludoUseCase.ejecutar(request.mensaje(), request.usuario());
     }
 
     @GET
     public List<SaludoResponse> listar() {
         Log.infof("listar corre en: %s", Thread.currentThread());
-        return listarSaludosUseCase.ejecutar().stream()
-                .map(SaludoResponse::desde)
-                .toList();
+        return listarSaludosUseCase.ejecutar();
     }
 }

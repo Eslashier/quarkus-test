@@ -2,7 +2,7 @@ package org.acme.usecase;
 
 import java.util.List;
 
-import org.acme.entity.Saludo;
+import org.acme.usecase.dto.SaludoResponse;
 import org.acme.repository.SaludoRepository;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -17,7 +17,10 @@ public class ListarSaludosUseCase {
     }
 
     // Solo lee: no necesita @Transactional
-    public List<Saludo> ejecutar() {
-        return saludoRepository.listarMasRecientesPrimero();
+    // Devuelve ya mapeado: la entidad no sale del caso de uso
+    public List<SaludoResponse> ejecutar() {
+        return saludoRepository.listarMasRecientesPrimero().stream()
+                .map(SaludoResponse::desde)
+                .toList();
     }
 }
