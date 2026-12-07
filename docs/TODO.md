@@ -1,37 +1,33 @@
 # Pendientes
 
-## Mañana (2026-12-04): conectar una base de datos con Hibernate ORM + Panache
+## 2026-12-04: base de datos con Hibernate ORM + Panache
 
 Objetivo: guardar y leer datos de PostgreSQL siguiendo la estructura `controller → usecase → repository`.
 
-- [ ] Revisar que **Podman** funcione (lo necesita Dev Services para levantar PostgreSQL solo)
-- [ ] Agregar las extensiones:
-  ```powershell
-  quarkus ext add hibernate-orm-panache jdbc-postgresql flyway rest-jackson
-  ```
-- [ ] Configurar la conexión en `application.properties`:
-  - En **dev y test**: sin URL, para que **Dev Services** levante un PostgreSQL en un contenedor.
-  - En **prod**: URL, usuario y contraseña desde variables de entorno (`${DB_URL}`, `${DB_USER}`, `${DB_PASSWORD}`).
-- [ ] **Migraciones con Flyway** (no hay DBA: los cambios de tablas viven en el repo como SQL versionado):
-  - `quarkus.flyway.migrate-at-start=true`: se aplican solas al arrancar, en todos los entornos.
-  - Primer archivo: `src/main/resources/db/migration/V1__crear_tabla_saludo.sql`
-  - Regla: **nunca editar** una migración ya aplicada; cada cambio es un archivo nuevo (`V2__...`, `V3__...`).
-- [ ] **Hibernate NO toca las tablas**, solo las **valida** (`validate`): si una `@Entity` no coincide con lo que crearon las migraciones, la app no arranca y dice qué falta. Verificar el nombre exacto de la propiedad en Quarkus 4 (`quarkus.hibernate-orm.schema-management.strategy` o `quarkus.hibernate-orm.database.generation`).
-  - Probar a propósito: agregar un campo a la entidad **sin** migración y ver el error. Luego agregar `V2__...sql` y ver que arranca.
-- [ ] Crear las carpetas y clases:
-  - `entity/Saludo.java`: `@Entity`
-  - `repository/SaludoRepository.java`: `PanacheRepository<Saludo>`
-  - Usar el repositorio desde `SaludarUseCase` (con `@Transactional` al escribir)
-  - Endpoints en `GreetingController`: `POST /api/saludos` (crear) y `GET /api/saludos` (listar)
-- [ ] Pruebas: que crear y listar funcionen
-- [ ] Documentar en `docs/07-base-de-datos.md`: conexión, Dev Services, Flyway (cómo nombrar y escribir migraciones), modo `validate`, por qué NO usar `update` (equivale a `synchronize: true` de TypeORM: renombrar crea columnas nuevas, borrar no borra, sin historial), entidad, repositorio, transacciones, hilos bloqueantes vs reactivo vs hilos virtuales.
+- [x] Podman + `docker-compose` (instalado con mise) + `compose.yaml` con PostgreSQL 17 y pgAdmin
+- [x] Extensiones: `hibernate-orm-panache`, `jdbc-postgresql`, `rest-jackson`
+- [x] Conexión: dev y prod con las variables del `.env`; **test con Dev Services** (PostgreSQL temporal en Podman)
+- [x] **Sin migraciones** (como en el proyecto del trabajo): Hibernate crea y actualiza las tablas desde las `@Entity`
+  - `quarkus.hibernate-orm.schema-management.strategy=update` (dev y prod), `drop-and-create` en test
+  - Se probó Flyway + `validate` y se quitó. Lo aprendido: `validate` detecta columnas faltantes (`Schema validation: missing column [autor] in table [saludo]`)
+- [x] `entity/Saludo`, `repository/SaludoRepository`, `usecase/CrearSaludoUseCase` (`@Transactional`), `usecase/ListarSaludosUseCase`, `controller/SaludoController` (`POST` y `GET /api/saludos`) con DTOs en `controller/dto/`
+- [x] Pruebas: `SaludoControllerTest` (crear y listar). Las pruebas usan un puerto aleatorio (`quarkus.http.test-port=0`)
+- [ ] Hacerlo tú, para ver cómo se comporta `update`:
+  1. Agregar `public String autor;` a `Saludo` → Hibernate agrega la columna `autor` sola
+  2. Renombrarlo a `escritor` → Hibernate crea una columna **nueva** `escritor`; `autor` sigue ahí con sus datos
+  3. Borrar el campo → la columna se queda en la tabla
+  4. Ver todo en pgAdmin
+- [ ] Documentar en `docs/08-base-de-datos.md` (el 07 quedó para hilos): compose + pgAdmin, conexión, Dev Services, entidad, repositorio, transacciones, estrategias de esquema (`update`, `drop-and-create`, `validate`, `none`) y los riesgos de `update` (renombrar crea columnas nuevas, borrar no borra, sin historial), cuidados para producción (backup antes de desplegar, cambios destructivos con SQL manual), y una nota sobre Flyway por si algún día se usan migraciones. Campo nuevo NOT NULL en tabla con datos: sin default falla el ALTER (aviso en el log y 500 en todo); con `@ColumnDefault` funciona; sin default sensato, hacerlo en pasos a mano. Hibernate Validator en el DTO.
 
 ## Después
 
-- [ ] **Hibernate Validator**: `quarkus ext add hibernate-validator`, DTO con `@NotBlank`/`@Email`, `@Valid` en el controlador, ver el 400 automático
+- [x] **Hibernate Validator**: extensión agregada, `CrearSaludoRequest` con `@NotBlank`/`@Size`, `@Valid` en el controlador, 400 automático (campo `usuario`). Falta documentarlo en un doc.
 - [ ] **Exception mapper** (`@ServerExceptionMapper`): errores en JSON que incluyan el trace id
 - [ ] **Interceptor CDI** (`@Interceptor` + `@AroundInvoke`): medir cuánto tarda cada caso de uso
-- [ ] Probar los **hilos virtuales** (`@RunOnVirtualThread`)
+- [x] Probar los **hilos virtuales**: `SaludoController` (worker, `/api/saludos`) vs `SaludoHilosVirtualesController` (virtual, `/api/saludos-virtuales`); documentado en el doc 07
+- [ ] Quitar los `Log.infof("... corre en: ...")` de los dos controladores cuando ya no hagan falta para el experimento
+- [x] **Smart App Control** de Windows bloqueaba `mise.exe` (2026-12-07): se desactivó y mise volvió a funcionar
+- [ ] Agregar a "problemas comunes" del doc 01: *"Una directiva de Control de aplicaciones bloqueó este archivo"* → Smart App Control bloquea mise
 - [ ] Decidir si `utils/` pasa a `shared/` cuando haya más filtros, mappers e interceptores
 
 ## Documentación pendiente

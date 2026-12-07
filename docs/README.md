@@ -8,6 +8,7 @@ Léelos en orden:
 4. [Plugins y comandos de Maven](04-plugins-y-comandos.md): plugin vs dependencia, fases y goals, dónde está definido `quarkus:dev`.
 5. [Estructura del código, el `main` y Jakarta](05-estructura-del-codigo.md): por qué no hay `main`, `GreetingResource` línea por línea, qué es Jakarta EE.
 6. [Configuración](06-configuracion.md): `application.properties`, `.env`, variables de entorno, perfiles, puerto y prefijo de la API.
+7. [Hilos: bloqueante, event loop e hilos virtuales](07-hilos-bloqueo-y-virtuales.md): por qué no hay `await`, worker vs event loop, el pool de conexiones, `@RunOnVirtualThread` con el experimento del log.
 
 📋 [Pendientes](TODO.md): lo que falta hacer y documentar.
 
