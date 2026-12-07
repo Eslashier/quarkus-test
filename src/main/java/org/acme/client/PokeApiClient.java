@@ -4,6 +4,7 @@ import org.acme.client.dto.PokeApiLista;
 import org.acme.client.dto.PokeApiPokemon;
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
+import io.smallrye.mutiny.Uni;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -33,8 +34,17 @@ public interface PokeApiClient {
     @GET
     PokeApiLista listar(@QueryParam("limit") int limit, @QueryParam("offset") int offset);
 
-    /** GET {url}/pokemon/pikachu */
+    /** GET {url}/pokemon/pikachu  (BLOQUEANTE: el hilo espera la respuesta) */
     @GET
     @Path("/{nombre}")
     PokeApiPokemon obtener(@PathParam("nombre") String nombre);
+
+    /**
+     * La MISMA petición, pero REACTIVA: devuelve un Uni (como una Promise)
+     * y el hilo no espera. Solo cambia el tipo de retorno: Quarkus genera
+     * la versión no bloqueante.
+     */
+    @GET
+    @Path("/{nombre}")
+    Uni<PokeApiPokemon> obtenerUni(@PathParam("nombre") String nombre);
 }
