@@ -7,6 +7,7 @@ import org.acme.entity.Saludo;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 
 /**
  * Acceso a la tabla "saludo".
@@ -20,5 +21,14 @@ public class SaludoRepository implements PanacheRepository<Saludo> {
 
     public List<Saludo> listarMasRecientesPrimero() {
         return listAll(Sort.descending("id"));
+    }
+
+    /**
+     * Guarda un lote completo en UNA transacción: o se guardan todos, o ninguno.
+     * Si falla el lote 50, los lotes 1 a 49 ya quedaron guardados.
+     */
+    @Transactional
+    public void guardarLote(List<Saludo> lote) {
+        persist(lote);
     }
 }
