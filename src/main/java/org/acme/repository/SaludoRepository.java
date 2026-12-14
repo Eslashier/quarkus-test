@@ -23,6 +23,11 @@ public class SaludoRepository implements PanacheRepository<Saludo> {
         return listAll(Sort.descending("id"));
     }
 
+    /** Cuántos saludos de una carga ya se guardaron. */
+    public long contarPorCarga(Long cargaId) {
+        return count("carga.id", cargaId);
+    }
+
     /**
      * Guarda un lote completo en UNA transacción: o se guardan todos, o ninguno.
      * Si falla el lote 50, los lotes 1 a 49 ya quedaron guardados.

@@ -1,14 +1,18 @@
 package org.acme.entity;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import org.hibernate.annotations.CreationTimestamp;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 /**
@@ -42,6 +46,24 @@ public class Saludo {
      */
     @Column(length = 50)
     public String usuario;
+
+    /**
+     * Fecha del saludo según quien lo envió (por ejemplo, la columna "fecha" del CSV).
+     * Distinta de creadoEn, que es cuándo se guardó en la BD.
+     * Nullable: la tabla ya tiene filas sin fecha (con "update" no se puede agregar NOT NULL).
+     */
+    public LocalDate fecha;
+
+    /**
+     * La carga (archivo CSV) de la que vino este saludo. Null si se creó por la API.
+     *
+     * @ManyToOne = muchos saludos -> una carga (como @ManyToOne en TypeORM).
+     * En la tabla es la columna carga_id, con llave foránea hacia carga.id.
+     * LAZY: al leer un saludo NO se trae la carga, salvo que se use.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "carga_id")
+    public Carga carga;
 
     @CreationTimestamp // Hibernate pone la fecha y hora al insertar
     @Column(name = "creado_en", nullable = false, updatable = false)

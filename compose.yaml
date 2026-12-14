@@ -1,4 +1,4 @@
-# Base de datos para desarrollo local.
+# Base de datos para DESARROLLO local (la que usa "quarkus dev").
 #
 #   Levantar:  podman compose up -d
 #   Ver:       podman compose ps
@@ -43,6 +43,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy         # espera a que PostgreSQL esté listo
+
+# El despliegue con réplicas (con su propia BD y pgAdmin) está en compose.despliegue.yaml,
+# separado a propósito: nada de lo que se haga allá toca esta BD ni este pgAdmin.
 
 volumes:
   postgres-data:

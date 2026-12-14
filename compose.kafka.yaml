@@ -1,0 +1,68 @@
+# KAFKA para desarrollo local: un broker de Kafka + Kafka UI.
+#
+# Separado de compose.yaml (tu BD de dev) y de compose.despliegue.yaml: es otro proyecto,
+# así que levantarlo o bajarlo no toca nada más.
+#
+#   Levantar:  podman compose -f compose.kafka.yaml up -d
+#   Ver:       http://localhost:8090   (Kafka UI)
+#   Logs:      podman compose -f compose.kafka.yaml logs -f kafka
+#   Apagar:    podman compose -f compose.kafka.yaml down        (los mensajes se conservan)
+#   Borrar todo, incluidos los mensajes:  podman compose -f compose.kafka.yaml down -v
+#
+# Sin ZooKeeper: desde Kafka 3.3 existe el modo KRaft (Kafka se coordina solo),
+# y Kafka 4.0 eliminó ZooKeeper por completo.
+#
+# Dos "puertas" (listeners) para conectarse a Kafka:
+#   localhost:9092  -> desde tu PC (quarkus dev, la consola, etc.)
+#   kafka:29092     -> desde otros contenedores en la misma red (Kafka UI)
+
+name: hola-quarkus-kafka   # el grupo que ves en Podman Desktop
+
+services:
+
+  kafka:
+    image: docker.io/apache/kafka:4.1.0
+    container_name: hola-quarkus-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      # Un solo nodo que hace de broker (guarda mensajes) y de controller (coordina): modo KRaft
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # Las puertas: dónde escucha (LISTENERS) y qué dirección les da a los clientes (ADVERTISED)
+      KAFKA_LISTENERS: EXTERNO://:9092,INTERNO://:29092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: EXTERNO://localhost:9092,INTERNO://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: EXTERNO:PLAINTEXT,INTERNO:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNO
+      # Con un solo broker no se puede replicar: todo con factor 1
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Tópicos nuevos con 3 particiones (hasta 3 consumidores en paralelo por grupo)
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka-data:/var/lib/kafka/data      # los mensajes sobreviven a "down"
+    healthcheck:                            # "sano" cuando ya responde
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  kafka-ui:
+    image: ghcr.io/kafbat/kafka-ui:latest   # fork mantenido de provectus/kafka-ui
+    container_name: hola-quarkus-kafka-ui
+    ports:
+      - "8090:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092   # la puerta INTERNA
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+volumes:
+  kafka-data:

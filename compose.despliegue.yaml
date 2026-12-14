@@ -1,0 +1,85 @@
+# DESPLIEGUE local: la app con varias réplicas detrás de un balanceador (nginx),
+# con su PROPIA base de datos y su PROPIO pgAdmin.
+#
+# Está separado de compose.yaml (tu BD de desarrollo) a propósito: es otro proyecto,
+# con otra red y otros volúmenes. Nada de lo que se haga aquí toca tu BD de dev.
+#
+#   1. Compilar:      .\mvnw.cmd package -DskipTests
+#   2. Armar imagen:  podman build -f src/main/docker/Dockerfile.jvm -t hola-quarkus .
+#   3. Levantar:      podman compose -f compose.despliegue.yaml up -d --scale app=3
+#   4. Probar:        curl -i http://localhost:8080/api/hello   (mira el header X-Replica)
+#   5. Ver los datos: http://localhost:5051  (pgAdmin del despliegue)
+#   6. Bajar:         podman compose -f compose.despliegue.yaml down
+#
+#   Desplegar código nuevo: pasos 1 y 2, y después
+#     podman compose -f compose.despliegue.yaml up -d --scale app=3 --force-recreate app balanceador
+#   (con "app balanceador" al final, para que NO se recree la BD del despliegue)
+#
+# Puertos: 8080 (la app, a través del balanceador) y 5051 (pgAdmin).
+# No chocan con dev (quarkus dev en 7777, PostgreSQL en 5432, pgAdmin en 5050).
+#
+# Las credenciales (DB_NAME, DB_USER, DB_PASSWORD...) salen del mismo .env.
+
+name: hola-quarkus-despliegue   # el nombre del proyecto: el grupo que ves en Podman Desktop
+
+services:
+
+  postgres:
+    image: docker.io/library/postgres:17
+    container_name: hola-quarkus-despliegue-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-hola_quarkus}
+      POSTGRES_USER: ${DB_USER:-quarkus}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-quarkus}
+    # Sin "ports": solo la usan la app y el pgAdmin de este despliegue (no choca con tu 5432)
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-quarkus} -d ${DB_NAME:-hola_quarkus}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  pgadmin:
+    image: docker.io/dpage/pgadmin4:latest
+    container_name: hola-quarkus-despliegue-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "5051:80"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+      - ./pgadmin/servers.despliegue.json:/pgadmin4/servers.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    image: localhost/hola-quarkus          # la imagen del paso 2
+    env_file: .env                         # las mismas variables que usas en local...
+    environment:
+      DB_HOST: postgres                    # ...salvo estas: "postgres" es la BD DE ESTE despliegue
+      DB_PORT: "5432"                      # (el puerto dentro de la red)
+      PORT: "8080"                         # el puerto dentro de cada contenedor
+    # Sin "ports" ni "container_name": las réplicas no se exponen a tu PC (solo el balanceador),
+    # y cada una necesita un nombre distinto (compose se los pone solo)
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  balanceador:
+    image: docker.io/library/nginx:alpine
+    container_name: hola-quarkus-despliegue-balanceador
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - app
+
+volumes:
+  postgres-data:
+  pgadmin-data:

@@ -1,8 +1,12 @@
 package org.acme.usecase;
 
-import org.acme.usecase.dto.SaludoResponse;
+import java.time.LocalDate;
+
 import org.acme.entity.Saludo;
+import org.acme.repository.CargaRepository;
 import org.acme.repository.SaludoRepository;
+import org.acme.usecase.dto.SaludoResponse;
+import org.acme.usecase.exception.RecursoNoEncontradoException;
 
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -12,10 +16,12 @@ import jakarta.transaction.Transactional;
 public class CrearSaludoUseCase {
 
     private final SaludoRepository saludoRepository;
+    private final CargaRepository cargaRepository;
 
-    // Inyección por constructor: Quarkus pasa el repositorio (singleton)
-    public CrearSaludoUseCase(SaludoRepository saludoRepository) {
+    // Inyección por constructor: Quarkus pasa los repositorios (singletons)
+    public CrearSaludoUseCase(SaludoRepository saludoRepository, CargaRepository cargaRepository) {
         this.saludoRepository = saludoRepository;
+        this.cargaRepository = cargaRepository;
     }
 
     /**
@@ -25,11 +31,25 @@ public class CrearSaludoUseCase {
      */
     @Transactional
     public SaludoResponse ejecutar(String mensaje, String usuario) {
+        return ejecutar(mensaje, usuario, null, null);
+    }
+
+    /**
+     * Con la fecha del saludo y la carga (archivo CSV) de la que viene.
+     * La usa el listener de Kafka. cargaId puede ser null (saludo suelto).
+     */
+    @Transactional
+    public SaludoResponse ejecutar(String mensaje, String usuario, LocalDate fecha, Long cargaId) {
         Saludo saludo = new Saludo(); // entidad = dato -> new está bien
         saludo.mensaje = mensaje;
         saludo.usuario = usuario;
+        saludo.fecha = fecha;
+        if (cargaId != null) {
+            saludo.carga = cargaRepository.findByIdOptional(cargaId)
+                    .orElseThrow(() -> new RecursoNoEncontradoException("No existe la carga " + cargaId));
+        }
         saludoRepository.persist(saludo);
-        Log.infof("CrearSaludoUseCase: saludo guardado con id %d por %s", saludo.id, usuario);
+        Log.debugf("CrearSaludoUseCase: saludo guardado con id %d por %s", saludo.id, usuario);
         return SaludoResponse.desde(saludo); // devuelve ya mapeado
     }
 }

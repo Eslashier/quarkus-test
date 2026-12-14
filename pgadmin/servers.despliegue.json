@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "hola-quarkus (despliegue)",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "hola_quarkus",
+      "Username": "quarkus",
+      "SSLMode": "prefer"
+    }
+  }
+}
